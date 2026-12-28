@@ -19,3 +19,7 @@ ffishAsia-and-floraZia, Sketchfab, CC0 (gerçek örneklerden 3D tarama). `kaynak
 - Valentin balonu (Valentin's Sharpnose Puffer): https://sketchfab.com/3d-models/125c85e8e99d4d199e770f26816638c2
 - Çizgili kardinal (Blackstripe Cardinalfish): https://sketchfab.com/3d-models/effb5fd106c64024a10a3da2c61330db
 - Kırmızı lapin (Red Naped Wrasse): https://sketchfab.com/3d-models/30a07294d36c4539b23f398e522dd910
+
+## Sesler
+
+ElevenLabs ile üretildi (Creator planı). Ham dosyalar `ses/ham/`, siteye hazırlayan betik `kaynak/ses.py`.
