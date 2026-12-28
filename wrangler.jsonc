@@ -1,0 +1,9 @@
+{
+  "name": "ortak-resif",
+  "main": "bulut/tank.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": ["/ws"] },
+  "durable_objects": { "bindings": [{ "name": "TANK", "class_name": "Tank" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tank"] }],
+  "observability": { "enabled": true }
+}
