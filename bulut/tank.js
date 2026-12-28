@@ -29,7 +29,7 @@ export class Tank extends DurableObject {
     const t = Date.now(), y = this.sel.get(w) || { t, n: 0 }; if (t - y.t > 10000) { y.t = t; y.n = 0; } this.sel.set(w, y); if (++y.n > 60) return this.kapat(w, 1008);
     let j; try { j = JSON.parse(v); } catch { return; } if (!j || typeof j !== 'object') return;
     if (a.anahtar) return this.oda.mesaj(a.id, j);
-    if (j.t !== 'gir') return; a.anahtar = typeof j.no === 'string' && j.no ? j.no.slice(0, 40) : a.id; this.oda.gir(a.id, a.anahtar, j.ad, a.ag); a.ad = this.oda.kisi.get(a.id).ad; w.serializeAttachment(a);
+    if (j.t !== 'gir') return; a.anahtar = typeof j.no === 'string' && j.no ? j.no.slice(0, 40) : a.id; this.oda.gir(a.id, a.anahtar, j.ad, a.ag); ({ ad: a.ad, anahtar: a.anahtar } = this.oda.kisi.get(a.id)); w.serializeAttachment(a);
   }
   kapat(w, kod) { const a = w.deserializeAttachment(); if (a && this.hat.delete(a.id)) this.oda.cik(a.id); try { kod ? w.close(kod) : w.close(); } catch { } }
   webSocketClose(w) { this.kapat(w); }

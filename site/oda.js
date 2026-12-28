@@ -12,7 +12,8 @@ export const KURAL = {
   su: { ara: 2 * SA, gun: 4, kisi: 6 * SA }, tatli: { ara: 10 * DK, gun: 12, kisi: 30 * DK }, mineral: { ara: 2 * SA, gun: 4, kisi: 6 * SA }, isi: { ara: 30 * DK, gun: 12, kisi: 2 * SA },
   cam: { ara: 20 * DK, gun: 12, kisi: 2 * SA }, kum: { ara: 20 * DK, gun: 12, kisi: 2 * SA }
 };
-const GUN = 24 * SA, AG_GUN = 20; // ayni agdan (ev, okul) gunde en fazla destek
+const GUN = 24 * SA, AG_GUN = 100; // ayni agdan (ev, okul) gunde en fazla destek
+export const HAK = 10; // bir kisinin gunluk destegi
 const gunNo = t => Math.floor((t + 3 * SA) / GUN); // gun Turkiye saatiyle gece yarisi doner
 
 export class Oda {
@@ -29,16 +30,18 @@ export class Oda {
     if (l.length) ek(l.at(-1) + K.ara, 'tank'); if (l.length >= K.gun) ek(l[l.length - K.gun] + GUN, 'gun'); ek((this.ks[anahtar]?.[k] || 0) + K.kisi, 'kisi'); return e;
   }
   bekle(anahtar) { return Object.fromEntries(Object.keys(KURAL).map(k => [k, this.acilis(k, anahtar)])); }
-  // sonraki balik: herkes gunde bir destek verir, hedefi dolan ve tanki dengede bulan balik gelir
+  // sonraki balik: herkes gunde HAK kadar destek verir, hedefi dolan ve tanki dengede bulan balik gelir
   adaylar() { const h = this.halk; return YERLI + h.gelen.length >= TAVAN ? [] : this.turler.filter(x => !h.gelen.some(g => g.k === x.k)).slice(0, 3).map(x => x.k); }
   hedef() { return HEDEF[Math.min(this.halk.gelen.length, HEDEF.length - 1)]; }
   dengede() { return !!this.d.iyi && D.skor(this.d) >= 80; }
   halkOzet() { const h = this.halk, hedef = this.hedef(); return { hedef, dengede: this.dengede(), aday: this.adaylar().map(k => ({ k, oy: h.oy[k] || 0 })), gelen: h.gelen }; }
-  oyum(anahtar) { return this.halk.gun === gunNo(this.saat()) ? this.halk.kim[anahtar] || null : null; }
+  // kisinin bugun verdigi destekler: { tur: sayi } (ilk surumde yalnizca tur adiydi)
+  oylarim(anahtar) { const x = this.halk.gun === gunNo(this.saat()) && Object.hasOwn(this.halk.kim, anahtar) ? this.halk.kim[anahtar] : null; return typeof x === 'string' ? { [x]: 1 } : { ...x }; }
+  kalan(anahtar) { return this.sinirsiz ? HAK : Math.max(0, HAK - Object.values(this.oylarim(anahtar)).reduce((t, n) => t + n, 0)); }
   oy(id, p, k) {
     const h = this.halk, t = this.saat(), g = gunNo(t); if (!this.adaylar().includes(k)) return; if (h.gun !== g) { h.gun = g; h.kim = {}; h.ag = {}; }
-    if (!this.sinirsiz) { if (Object.hasOwn(h.kim, p.anahtar)) return this.gonder(id, { t: 'hayir', soz: 'Bugünkü desteğini verdin, yarın yine gel.' }); if (p.ag && (h.ag[p.ag] || 0) >= AG_GUN) return this.gonder(id, { t: 'hayir', soz: 'Bu ağdan bugün çok destek geldi, yarın yine dene.' }); }
-    h.kim[p.anahtar] = k; if (p.ag) h.ag[p.ag] = (h.ag[p.ag] || 0) + 1; h.oy[k] = (h.oy[k] || 0) + 1; h.son = p.ad; D.ilerle(this.d, t);
+    if (!this.sinirsiz) { if (!this.kalan(p.anahtar)) return this.gonder(id, { t: 'hayir', soz: 'Bugünkü desteklerini verdin, yarın yine gel.' }); if (p.ag && (h.ag[p.ag] || 0) >= AG_GUN) return this.gonder(id, { t: 'hayir', soz: 'Bu ağdan bugün çok destek geldi, yarın yine dene.' }); }
+    const x = this.oylarim(p.anahtar); x[k] = (x[k] || 0) + 1; h.kim[p.anahtar] = x; if (p.ag) h.ag[p.ag] = (h.ag[p.ag] || 0) + 1; h.oy[k] = (h.oy[k] || 0) + 1; h.son = p.ad; D.ilerle(this.d, t);
     this.herkes({ t: 'oy', kim: id, ad: p.ad, k, halk: this.halkOzet() }); this.gelis(); this.kaydet();
   }
   gelis() {
@@ -48,8 +51,9 @@ export class Oda {
   }
   gir(id, anahtar, ad, ag) {
     if (!Array.isArray(ad) || !Number.isInteger(ad[0]) || !Number.isInteger(ad[1]) || !SIFAT[ad[0]] || !HAYVAN[ad[1]]) ad = [0, 0];
+    if (anahtar in {}) anahtar = id; // __proto__ gibi adlar ortak kaydi bozamaz
     this.kisi.set(id, { anahtar, ad, ag, pay: 10 }); D.ilerle(this.d, this.saat()); this.gelis();
-    this.gonder(id, { t: 'tam', simdi: this.saat(), d: this.d, gunluk: this.gunluk, bekle: this.bekle(anahtar), kisi: this.kisi.size, ben: id, halk: this.halkOzet(), oyum: this.oyum(anahtar) }); this.herkes({ t: 'kisi', n: this.kisi.size }, id);
+    this.gonder(id, { t: 'tam', simdi: this.saat(), d: this.d, gunluk: this.gunluk, bekle: this.bekle(anahtar), kisi: this.kisi.size, ben: id, halk: this.halkOzet(), oylarim: this.oylarim(anahtar), kalan: this.kalan(anahtar) }); this.herkes({ t: 'kisi', n: this.kisi.size }, id);
   }
   cik(id) { if (this.kisi.delete(id)) { this.herkes({ t: 'kisi', n: this.kisi.size }); } }
   yaz(o) { o.n = ++this.sira; o.z = this.saat(); this.gunluk.push(o); if (this.gunluk.length > 60) this.gunluk.shift(); return o; }
