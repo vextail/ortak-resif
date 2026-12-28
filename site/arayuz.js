@@ -1,6 +1,6 @@
 // Bakim arayuzu: raftaki her kutu bir degeri acik gosterir; kutuya tek dokunus o isi yapar. Gunluk kimin ne yaptigini yazar.
 import { adi } from './oda.js';
-import { TURLER } from './turler.js';
+import { TURLER, YERLILER, SALYANGOZ } from './turler.js';
 const IKON = {
   yem: '<path d="M3 12c3-5 9-6 13-2l4-3v10l-4-3c-4 4-10 3-13-2z"/><path d="M8 11h.01"/>',
   mercan: '<path d="M12 21v-8M12 16c-4 0-5-2.5-5-6M12 14c4 0 5-2.5 5-6M12 13V5M7 10V6.5M4.5 8.5L7 10.5M17 8V4M19.5 6.5L17 9M8 21h8"/>',
@@ -32,10 +32,11 @@ export function arayuzKur(o) {
     mineral: { ad: 'Mineral', is: 'Ekle', v: d => d.min, ol: [4, 14], iyi: [7.2, 10.8], y: v => tr(v, 1) + ' dKH', hal: v => v > 7.2 && v < 10.8 ? 0 : v > 5.8 && v < 12.4 ? 1 : 2, bit: r => `mineral ekledi, ${tr(r.min, 1)} dKH oldu` },
     isi: { ad: 'Sıcaklık', is: 'Ayarla', v: d => d.isi, ol: [19, 32], iyi: [23.8, 27.2], y: v => tr(v, 1) + ' °C', hal: v => v > 23.8 && v < 27.2 ? 0 : v > 22 && v < 29 ? 1 : 2, bit: r => `${r.yon > 0 ? 'ısıtıcıyı açtı' : 'ısıtıcıyı kıstı'}, su ${tr(r.hedef, 1)} dereceye gidiyor` }
   };
-  ui.innerHTML = `<div id="adlar"></div><div id="ustsol"><b></b><span>Balıklar <em></em></span><span>Mercanlar <em></em></span></div><div id="ustsag"><span><i></i><span id="kisi"></span></span><button id="gunac" aria-label="Bakım günlüğü" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9h6M9 13h6"/></svg><span>Günlük</span></button></div>
-  <div id="haber" role="status" aria-live="polite"></div><section id="gunluk" hidden aria-label="Bakım günlüğü"><h2>Bakım günlüğü</h2><ol></ol><footer>Palyaço balığı: <a href="https://sketchfab.com/3d-models/47ba2679d91a4f14b3fc0bf8e3805af5" target="_blank" rel="noopener">Clownfish</a>, zixisun51, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" target="_blank" rel="noopener">CC BY 4.0</a>, sadeleştirildi. Diğer canlılar: ffishAsia ve floraZia. Mercanlar: Smithsonian. Kum ve kaya: Poly Haven.</footer></section>
+  ui.innerHTML = `<div id="adlar"></div><div id="ustsol"><b></b><span><span class="uz2">Balıklar</span><span class="dr2"></span> <em></em></span><span>Mercanlar <em></em></span><p class="nufus"></p></div><div id="ustsag"><span><i></i><span id="kisi"></span></span><button id="gunac" aria-label="Bakım günlüğü" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9h6M9 13h6"/></svg><span>Günlük</span></button></div>
+  <div id="haber" role="status" aria-live="polite"></div><section id="gunluk" hidden aria-label="Bakım günlüğü"><h2>Bakım günlüğü</h2><p class="nufus"></p><ol></ol><footer>Palyaço balığı: <a href="https://sketchfab.com/3d-models/47ba2679d91a4f14b3fc0bf8e3805af5" target="_blank" rel="noopener">Clownfish</a>, zixisun51, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" target="_blank" rel="noopener">CC BY 4.0</a>, sadeleştirildi. Diğer canlılar: ffishAsia ve floraZia. Mercanlar: Smithsonian. Kum ve kaya: Poly Haven.</footer></section>
   <section id="halk" hidden aria-label="Sıradaki balık"><p></p><div></div></section>
   <nav id="raf" aria-label="Tankın değerleri ve bakım işleri">${Object.entries(IS).map(([k, i]) => { const [a, b] = i.ol, z = x => (x - a) / (b - a) * 100; return `<button class="is" id="is-${k}"><small>${i.ad}</small><b></b><span class="cub"><i style="left:${z(i.iyi[0])}%;right:${100 - z(i.iyi[1])}%"></i><u></u></span><span class="alt"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[k]}</svg><span>${i.is}</span></span></button>`; }).join('')}</nav>`;
+  if (/[?&]cekim\b/.test(location.search)) ui.classList.add('cekim'); // ?deneme&cekim : ekran kaydi icin deneme dugmeleri gizli
   const $ = s => ui.querySelector(s), gun = $('#gunluk'); let bekle = {}, gunluk = [], kisi = 1, mesaj = null, mBit = 0, bagli = true, hat = null, kimim = null; const yolda = {};
   const benler = new Set((() => { try { return JSON.parse(localStorage.getItem('resif-isler')) || []; } catch { return []; } })()), benim = x => benler.has(x.n + '/' + x.k), benEkle = x => { benler.add(x.n + '/' + x.k); if (!o.deneme) try { localStorage.setItem('resif-isler', JSON.stringify([...benler].slice(-60))); } catch { } };
   const yaz = (e, t) => { if (e.textContent !== t) e.textContent = t; }, kacis = t => t.replace(/[<>&]/g, ''), de = (t, sn = 5) => { mesaj = t; mBit = performance.now() + sn * 1000; ciz(); }, tur = k => TURLER.find(t => t.k === k), satir = x => x.k === 'gel' ? `tanka ${x.r.n} destekle katıldı` : IS[x.k].bit(x.r), kimin = x => x.k === 'gel' ? tur(x.r.k).ad : benim(x) ? 'Sen' : adi(x.ad);
@@ -58,7 +59,12 @@ export function arayuzKur(o) {
     yaz($('#kisi'), !bagli ? 'Bağlanıyor' : hat && !hat.ortak ? 'Tek kişilik' : innerWidth < 760 ? kisi + ' kişi' : kisi === 1 ? 'Yalnız sen' : kisi + ' kişi burada'); $('#ustsag').classList.toggle('yok', !bagli || !!hat && !hat.ortak); yaz($('#haber'), mesaj && performance.now() < mBit ? mesaj : genel());
   }
   let halk = null, oylarim = {}, kalan = 0;
+  function nufusCiz() {
+    const g = halk?.gelen || [], say = {}; for (const [n, a] of [...YERLILER, ...g.map(x => [1, tur(x.k).dar.toLocaleLowerCase('tr')])]) say[a] = (say[a] || 0) + n;
+    const l = [...Object.entries(say).map(([a, n]) => `${n} ${a}`), `${SALYANGOZ} salyangoz`].join(', '); ui.querySelectorAll('.nufus').forEach(e => yaz(e, l)); yaz($('.dr2'), `${Object.values(say).reduce((t, n) => t + n, 0)} balık`);
+  }
   function halkCiz() {
+    nufusCiz();
     const e = $('#halk'); e.hidden = !halk || !halk.aday.length; if (e.hidden) return; const dolu = halk.aday.some(a => a.oy >= halk.hedef), kut = e.querySelector('div'), im = halk.aday.map(a => a.k).join();
     yaz(e.querySelector('p'), dolu && !halk.dengede ? 'Balık hazır, tankın dengeye gelmesini bekliyor' : !kalan ? 'Bugünkü desteklerini verdin, yarın yine gel' : o.deneme ? 'Sıradaki balığı seç' : `Sıradaki balığı seç, bugün ${kalan} desteğin var`);
     if (kut.dataset.im !== im) { kut.dataset.im = im; kut.innerHTML = halk.aday.map(a => `<button class="aday" data-k="${a.k}"><img src="./modeller/tur_${a.k}.png" alt="" onerror="this.remove()"><span class="ab"><span class="aa"><span class="uz">${tur(a.k).kisa}</span><span class="dr">${tur(a.k).dar}</span></span><span class="ac"></span><span class="ay"><u></u></span></span></button>`).join(''); }

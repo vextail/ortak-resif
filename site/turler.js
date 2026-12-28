@@ -7,3 +7,5 @@ export const TURLER = [
   { k: 'lapin', ad: 'Kırmızı lapin', kisa: 'Kırmızı lapin', dar: 'Lapin', boy: 1.15, yuk: .18, tempo: .34, y: [1.6, 3.4], hazir: true }
 ];
 export const HEDEF = [50, 150, 400, 1000], TAVAN = 12, YERLI = 6; // sonraki her balik icin son hedef gecerlidir; tankta en cok 12 balik
+// bastan beri tankta olanlar (resif.js'teki suru ve salyangozlarla ayni olmali)
+export const YERLILER = [[2, 'palyaço'], [3, 'kardinal'], [1, 'kayabalığı']], SALYANGOZ = 6;
